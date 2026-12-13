@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <PublishRepositoryUrl>false</PublishRepositoryUrl>
+    <EnableSourceLink>false</EnableSourceLink>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Version>0.1.0-alpha.1</Version>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Engine/**;publish/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" Version="4.3.0" GeneratePathProperty="true" />
+    <None Include="$(NuGetPackageRoot)/wpf-ui/4.3.0/LICENSE.md" Link="WPF-UI-LICENSE.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(NuGetPackageRoot)/wpf-ui/4.3.0/ThirdPartyNotices.txt" Link="ThirdPartyNotices.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="README.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Engine/Engine-Notices.txt" Link="Engine-Notices.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Engine/LICENSE" Link="OpenNOW-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Engine/native/opennow-core/target/release/opennow-core.exe" Link="Velocity.Session.exe" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Engine/native/opennow-streamer/target/release/opennow-streamer.exe" Link="Velocity.Streamer.exe" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

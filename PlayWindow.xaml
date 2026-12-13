@@ -1,0 +1,36 @@
+<ui:FluentWindow x:Class="Velocity.PlayWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+ Title="Velocity • Fortnite" Width="720" Height="650" ResizeMode="CanMinimize" WindowStartupLocation="CenterOwner" ExtendsContentIntoTitleBar="True">
+ <DockPanel>
+  <ui:TitleBar DockPanel.Dock="Top" Title="Velocity   /   Fortnite"/>
+  <StackPanel Margin="32,18">
+   <TextBlock FontSize="28" FontWeight="SemiBold" Text="Fortnite   /   Velocity"/>
+   <TextBlock Name="Details" Margin="0,8,0,16" Foreground="#AACFFF"/>
+   <TextBlock Name="State" TextWrapping="Wrap" FontSize="16" MinHeight="60" MaxHeight="98"/>
+   <TextBlock Name="Frames" Margin="0,4,0,0" Foreground="#AACFFF" TextWrapping="Wrap"/>
+   <MediaElement Name="Video" Height="294" LoadedBehavior="Manual" UnloadedBehavior="Close" Visibility="Collapsed"/>
+   <StackPanel Name="Consent">
+    <TextBlock TextWrapping="Wrap" Text="Sign in on NVIDIA’s website. The device may appear as OpenNOW. Velocity uses the open-source session service with a modified native streamer. Your Free queue and ads still apply. Link Epic and add Fortnite to your NVIDIA library first."/>
+    <CheckBox Name="StartFullscreen" Margin="0,14,0,0" Content="Start fullscreen   ·   F11 to switch" IsChecked="True"/>
+    <CheckBox Name="Priority" Margin="0,6,0,0" Content="Request Windows network priority for this stream" IsChecked="True"
+              ToolTip="Prioritises outgoing traffic where supported. No permanent changes to Windows or your router."/>
+    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+     <CheckBox Name="FrameGen" Content="Frame generation  ·  up to 2×" IsChecked="True"
+               ToolTip="Predicts an extra frame when there’s time. Fast motion can show artifacts. Turn off for the lowest latency."/>
+     <CheckBox Name="Sharpen" Margin="24,0,0,0" Content="Adaptive sharpening" IsChecked="True"
+               ToolTip="Light sharpening at native size, stronger when upscaling. Works independently of frame generation."/>
+    </StackPanel>
+    <CheckBox Name="ShowFrames" Margin="0,6,0,0" Content="Show real and generated FPS in game" IsChecked="True"/>
+    <TextBlock Foreground="#AACFFF" Text="For the lowest input delay, turn off frame generation. The stream stays at 60 FPS."/>
+     <CheckBox Name="Remember" Margin="0,6,0,14" Content="Keep me signed in on this PC"/>
+   </StackPanel>
+   <WrapPanel Margin="0,12,0,0">
+    <ui:Button Name="Start" Content="Connect and play" Appearance="Primary" Click="Connect"/>
+    <ui:Button Name="Login" Content="Open NVIDIA sign-in" Click="OpenLogin" Visibility="Collapsed"/>
+    <ui:Button Name="Logout" Content="Sign out" Click="SignOut" Margin="8,0"/>
+    <ui:Button Name="ScreenMode" Content="Toggle fullscreen   F11" Visibility="Collapsed" Click="SwitchMode" Margin="0,0,8,0"/>
+    <ui:Button Name="Cancel" Content="Close" Click="End" Margin="8,0"/>
+   </WrapPanel>
+  </StackPanel>
+ </DockPanel>
+</ui:FluentWindow>

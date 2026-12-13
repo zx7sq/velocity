@@ -1,0 +1,54 @@
+# Velocity
+
+**Very early prototype · Windows x64 · v0.1.0-alpha.1**
+
+Velocity is an unofficial launcher and streaming client for playing Fortnite on GeForce NOW Free. NVIDIA runs the game in the cloud. Velocity displays the stream on your PC and sends your mouse and keyboard input back to the game.
+
+Use it to compare picture quality and responsiveness with NVIDIA’s own client. Expect bugs, visual artifacts and occasional connection failures. Performance improvements are unproven. Free-plan queues, ads and session limits still apply.
+
+## Minimum PC requirements
+
+These are practical starting points for 720p. The lowest working hardware has not been tested.
+
+| Component | Starting point |
+| --- | --- |
+| OS | Windows 10 or 11, 64-bit |
+| CPU | x64 processor supporting x86-64-v3, including AVX2, BMI2 and FMA |
+| Memory | 4 GB RAM suggested |
+| Graphics | Direct3D 11, feature level 11.0, with H.264 playback support. Hardware video decoding recommended |
+| Runtime | [.NET 10 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) |
+| Internet | Stable connection with room for the 15 Mbps 720p profile. The 1080p profiles request 25 or 40 Mbps |
+| Account | GeForce NOW with the NVIDIA provider, linked Epic Games account and Fortnite in your library |
+
+## Try it
+
+1. Download **Velocity-Windows-x64.zip** from [the prototype release](https://github.com/zx7sq/velocity/releases/tag/v0.1.0-alpha.1). Extract the entire ZIP. The prototype is unsigned.
+2. Open **Velocity.exe**, choose **Fortnite**, then select **Play with Velocity** and **Connect and play**.
+3. Approve the matching device code on NVIDIA’s website. The device may appear as OpenNOW. Leave the launcher open during the queue and ads.
+4. Press **F11** to switch fullscreen, **F8** to release or capture the pointer, and **Ctrl+Shift+Q** to end the stream.
+
+Only Fortnite uses the custom streaming path. Other games use the official client.
+
+## What to test
+
+- **Input and video** — Try fullscreen, mouse confinement and optional Windows priority for outgoing traffic. Priority depends on network support.
+- **Sharper video** — Toggle sharpening independently. Compare the same location in game with the same stream settings.
+- **Frame generation** — An experimental local shader predicts extra frames from recent video. It can cause artifacts or add delay. For a low-latency baseline, switch it off. This is a custom effect, separate from NVIDIA DLSS.
+- **FPS counter** — The in-game counter separates real and generated presentations. A positive generated rate means the renderer submitted extra frames. Your monitor may display fewer. The cloud stream still targets 60 FPS.
+
+## Privacy and feedback
+
+Velocity stores preferences, local test history, the last frame summary and diagnostics under `%LOCALAPPDATA%\Velocity`. Optional saved sign-in uses Windows credential storage. Use **Sign out** on shared PCs. Never post sign-in codes, session links, raw logs or your account files in issues. Describe the problem, stream profile and steps to reproduce it.
+
+## Build from source
+
+Use Windows x64 with the .NET 10 SDK, Rust MSVC (tested with 1.98.1), CMake, a Windows SDK and Visual Studio C++ build tools. Clone to a short path like `C:\src\velocity` to avoid Windows path limits in the audio build. Run these commands in PowerShell from the repo root.
+
+```powershell
+cargo build --release --locked --manifest-path Engine/native/opennow-streamer/Cargo.toml -p opennow-streamer
+cargo build --release --locked --manifest-path Engine/native/opennow-core/Cargo.toml --bin opennow-core
+dotnet publish Velocity.csproj -c Release -o publish
+.\publish\Velocity.exe --smoke-test
+```
+
+Velocity uses a modified OpenNOW session service and streamer, plus WPF UI. See the [OpenNOW license](Engine/LICENSE) and [engine notices](Engine/Engine-Notices.txt). Velocity is independent of NVIDIA and Epic Games. No game files are included.

@@ -1,0 +1,15 @@
+/bin/
+/obj/
+/publish/
+target/
+*.pdb
+*.exe
+*.dll
+*.log
+*.zip
+*.user
+.vs/
+.env
+profiles.json
+last-frames.txt
+Cloud/
