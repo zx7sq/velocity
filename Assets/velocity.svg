@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Velocity">
+  <path fill="#101B33" d="M32 2 H96 Q126 2 126 32 V96 Q126 126 96 126 H32 Q2 126 2 96 V32 Q2 2 32 2 Z"/>
+  <path fill="#243D68" d="M5 65 V32 Q5 5 32 5 H96 Q118 5 122 24 Q113 11 96 11 H32 Q5 11 5 40 Z"/>
+  <path fill="#53ACFF" d="M14 35 H51 L65 76 L52 101 L35 46 H20 Z"/>
+  <path fill="#2575ED" d="M39 59 L61 69 L66 83 L52 101 Z"/>
+  <path fill="#60F2D5" d="M83 26 H116 L78 65 H93 L49 109 L62 73 H48 Z"/>
+  <path fill="#E1FFFA" d="M83 26 H116 L70 54 L85 35 H76 Z"/>
+  <path fill="#53ACFF" d="M12 55 H32 L35 63 H17 Z M21 72 H38 L40 79 H26 Z"/>
+</svg>

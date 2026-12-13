@@ -2,11 +2,14 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
- Title="Velocity" Width="940" Height="690" MinWidth="780" MinHeight="610"
+ Title="Velocity" Icon="/Assets/velocity.ico" Width="940" Height="690" MinWidth="780" MinHeight="610"
  WindowStartupLocation="CenterScreen" ExtendsContentIntoTitleBar="True"
  Background="#12151B" Foreground="White">
  <DockPanel>
-  <ui:TitleBar DockPanel.Dock="Top" Title="Velocity   /   GeForce NOW Free"/>
+  <DockPanel DockPanel.Dock="Top">
+   <Image Source="/Assets/velocity.png" Width="23" Height="23" Margin="14,0,-18,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+   <ui:TitleBar Title="Velocity   /   GeForce NOW Free"/>
+  </DockPanel>
   <TextBlock DockPanel.Dock="Bottom" Name="Status" Margin="36,12,36,20" Foreground="#ABB9CA" TextWrapping="Wrap"/>
   <TabControl Name="Tabs" Margin="32,14,32,0" SelectionChanged="TabChanged">
    <TabItem Header="Play">

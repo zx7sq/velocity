@@ -1,3 +1,5 @@
+<img src="Assets/velocity.svg" width="88" alt="Velocity logo">
+
 # Velocity
 
 **Very early prototype · Windows x64 · v0.1.0-alpha.1**

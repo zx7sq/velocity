@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/velocity.ico</ApplicationIcon>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
     <PublishRepositoryUrl>false</PublishRepositoryUrl>
@@ -15,6 +16,8 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);Engine/**;publish/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="Assets/velocity.ico" />
+    <Resource Include="Assets/velocity.png" />
     <PackageReference Include="WPF-UI" Version="4.3.0" GeneratePathProperty="true" />
     <None Include="$(NuGetPackageRoot)/wpf-ui/4.3.0/LICENSE.md" Link="WPF-UI-LICENSE.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(NuGetPackageRoot)/wpf-ui/4.3.0/ThirdPartyNotices.txt" Link="ThirdPartyNotices.txt" CopyToOutputDirectory="PreserveNewest" />

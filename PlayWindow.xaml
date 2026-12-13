@@ -1,6 +1,7 @@
 <ui:FluentWindow x:Class="Velocity.PlayWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
- Title="Velocity • Fortnite" Width="720" Height="650" ResizeMode="CanMinimize" WindowStartupLocation="CenterOwner" ExtendsContentIntoTitleBar="True">
+ Title="Velocity • Fortnite" Icon="/Assets/velocity.ico" Width="720" Height="650" ResizeMode="CanMinimize" WindowStartupLocation="CenterOwner" ExtendsContentIntoTitleBar="True">
+ 
  <DockPanel>
   <ui:TitleBar DockPanel.Dock="Top" Title="Velocity   /   Fortnite"/>
   <StackPanel Margin="32,18">
