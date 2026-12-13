@@ -71,7 +71,7 @@ public partial class MainWindow : FluentWindow
         Play.Content = !GameLauncher.IsInstalled ? "Open web player" : IsFortnite || linked ? "Play with NVIDIA" : "Open GeForce NOW";
         Route.Text = linked ? $"Linked to {Path.GetFileNameWithoutExtension(Current.Shortcut)}"
             : "Search for the game after opening, or link a GeForce NOW desktop shortcut for direct play.";
-        if (IsFortnite) Route.Text = "Velocity uses its own native stream. NVIDIA opens the official client for comparison.";
+        if (IsFortnite) Route.Text = "First test game for Velocity’s custom streamer. Try sharpening and extra frames on your PC, or compare with NVIDIA’s client.";
         Status.Text = $"{NetworkTest.Connection}    •    Free plan    •    Match the profile manually in the NVIDIA client.";
         Target.Text = Current.Profile == 2 ? "720p   /   60 FPS   ·   15 Mbps connection" : "1080p   /   60 FPS   ·   25 Mbps connection";
         Advice.Text = Tips[Current.Profile];

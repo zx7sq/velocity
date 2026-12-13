@@ -4,9 +4,13 @@
 
 **Very early prototype · Windows x64 · v0.1.0-alpha.1**
 
-Velocity is an unofficial launcher and streaming client for playing Fortnite on GeForce NOW Free. NVIDIA runs the game in the cloud. Velocity displays the stream on your PC and sends your mouse and keyboard input back to the game.
+Velocity is a free, unofficial Windows client for GeForce NOW. Its goal is **crisper gameplay and higher displayed FPS on lower-end PCs**, even on the free plan.
 
-Use it to compare picture quality and responsiveness with NVIDIA’s own client. Expect bugs, visual artifacts and occasional connection failures. Performance improvements are unproven. Free-plan queues, ads and session limits still apply.
+NVIDIA runs the game in the cloud. On your PC, Velocity can sharpen the video and predict extra frames to make motion look smoother. Those extra frames don’t increase the game’s own FPS or how often it responds to input.
+
+**Fortnite is the first test game.** It’s currently the only game connected to Velocity’s custom streamer. You can add other games to the launcher and open them in the official client.
+
+Expect bugs, visual artifacts and occasional connection failures. Performance on lower-end PCs is still being tested. Free-plan queues, ads and session limits still apply.
 
 ## Minimum PC requirements
 
@@ -20,7 +24,7 @@ These are practical starting points for 720p. The lowest working hardware has no
 | Graphics | Direct3D 11, feature level 11.0, with H.264 playback support. Hardware video decoding recommended |
 | Runtime | [.NET 10 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) |
 | Internet | Stable connection with room for the 15 Mbps 720p profile. The 1080p profiles request 25 or 40 Mbps |
-| Account | GeForce NOW with the NVIDIA provider, linked Epic Games account and Fortnite in your library |
+| Account | GeForce NOW with the NVIDIA provider. For the current test, link Epic Games and add Fortnite to your library |
 
 ## Try it
 
@@ -29,7 +33,7 @@ These are practical starting points for 720p. The lowest working hardware has no
 3. Approve the matching device code on NVIDIA’s website. The device may appear as OpenNOW. Leave the launcher open during the queue and ads.
 4. Press **F11** to switch fullscreen, **F8** to release or capture the pointer, and **Ctrl+Shift+Q** to end the stream.
 
-Only Fortnite uses the custom streaming path. Other games use the official client.
+On a lower-end PC, try 720p with sharpening on and frame generation off first. Then enable frame generation and compare motion and input feel in the same scene. A display above 60 Hz can show more than 60 distinct frames per second.
 
 ## What to test
 

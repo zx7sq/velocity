@@ -8,7 +8,7 @@
  <DockPanel>
   <DockPanel DockPanel.Dock="Top">
    <Image Source="/Assets/velocity.png" Width="23" Height="23" Margin="14,0,-18,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-   <ui:TitleBar Title="Velocity   /   GeForce NOW Free"/>
+   <ui:TitleBar Title="Velocity   /   GeForce NOW Free   ·   Early prototype"/>
   </DockPanel>
   <TextBlock DockPanel.Dock="Bottom" Name="Status" Margin="36,12,36,20" Foreground="#ABB9CA" TextWrapping="Wrap"/>
   <TabControl Name="Tabs" Margin="32,14,32,0" SelectionChanged="TabChanged">
@@ -67,7 +67,7 @@
        <ui:Button Name="MouseButton" Margin="0,22,0,0" Appearance="Primary" Content="Start test" Click="RunMouse"/>
       </StackPanel>
      </ui:Card>
-     <TextBlock TextWrapping="Wrap" Margin="0,20" Foreground="#B2C2D6" Text="If fast turns stutter, compare one lower polling rate in your mouse software. Keep DPI and sensitivity fixed, then repeat the same edits in Fortnite."/>
+     <TextBlock TextWrapping="Wrap" Margin="0,20" Foreground="#B2C2D6" Text="If fast turns stutter, try a lower polling rate in your mouse software. Keep DPI and sensitivity fixed, then repeat the same movements in game."/>
     </StackPanel>
    </TabItem>
 <TabItem Header="Network">
