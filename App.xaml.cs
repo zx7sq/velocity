@@ -33,6 +33,20 @@ public partial class App : Application
             using var output = File.Create(Path.Combine(folder, "home.png"));
             png.Save(output);
             window.Verify();
+            var queueWindow = new PlayWindow(0) {
+                WindowStartupLocation=WindowStartupLocation.Manual, Left=-10000, Top=-10000,
+                ShowInTaskbar=false, ShowActivated=false
+            };
+            queueWindow.Show();
+            await queueWindow.PreviewQueue();
+            queueWindow.UpdateLayout();
+            await Task.Delay(1400);
+            var screen = new RenderTargetBitmap(720,650,96,96,PixelFormats.Pbgra32);
+            screen.Render(queueWindow);
+            var preview = new PngBitmapEncoder();
+            preview.Frames.Add(BitmapFrame.Create(screen));
+            using (var file = File.Create(Path.Combine(folder, "queue.png"))) preview.Save(file);
+            queueWindow.Close();
             if (e.Args.Contains("--test-surface"))
             {
                 using var stop = new CancellationTokenSource();

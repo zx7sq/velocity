@@ -12,12 +12,13 @@
     <PublishRepositoryUrl>false</PublishRepositoryUrl>
     <EnableSourceLink>false</EnableSourceLink>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <Version>0.1.0-alpha.3</Version>
+    <Version>0.1.0-alpha.4</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);Engine/**;publish/**;target/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets/velocity.ico" />
     <Resource Include="Assets/velocity.png" />
+    <Resource Include="Assets/loading.gif" />
     <PackageReference Include="WPF-UI" Version="4.3.0" GeneratePathProperty="true" />
     <None Include="$(NuGetPackageRoot)/wpf-ui/4.3.0/LICENSE.md" Link="WPF-UI-LICENSE.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(NuGetPackageRoot)/wpf-ui/4.3.0/ThirdPartyNotices.txt" Link="ThirdPartyNotices.txt" CopyToOutputDirectory="PreserveNewest" />

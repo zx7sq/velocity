@@ -9,6 +9,36 @@
    <TextBlock Name="Details" Margin="0,8,0,16" Foreground="#AACFFF"/>
    <TextBlock Name="State" TextWrapping="Wrap" FontSize="16" MinHeight="60" MaxHeight="98"/>
    <TextBlock Name="Frames" Margin="0,4,0,0" Foreground="#AACFFF" TextWrapping="Wrap"/>
+   <Border Name="LoadingPanel" Visibility="Collapsed" CornerRadius="16" Background="#142338" Padding="22" Margin="0,4,0,12">
+    <StackPanel>
+     <Grid>
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="202"/>
+       <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Image Name="LoadingGif" Width="202" Height="180" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality">
+       <Image.Clip><RectangleGeometry Rect="0,0,202,180" RadiusX="12" RadiusY="12"/></Image.Clip>
+      </Image>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="26,0,0,0">
+       <TextBlock Name="QueueLabel" Foreground="#8AC9FF" FontSize="14" FontWeight="SemiBold"/>
+       <TextBlock Name="QueueEta" Margin="0,5,0,8" FontSize="26" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap"/>
+       <TextBlock Name="QueueDetail" Foreground="#BCD0E7" FontSize="14" TextWrapping="Wrap"/>
+      </StackPanel>
+     </Grid>
+     <Grid Height="8" Margin="0,22,0,0">
+      <Border Background="#334961" CornerRadius="4"/>
+      <Border CornerRadius="4">
+       <Border.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+         <GradientStop Color="#53ACFF" Offset="0"/>
+         <GradientStop Color="#60F2D5" Offset="1"/>
+        </LinearGradientBrush>
+       </Border.Background>
+       <Border.RenderTransform><ScaleTransform x:Name="QueueFill" ScaleX="0"/></Border.RenderTransform>
+      </Border>
+     </Grid>
+    </StackPanel>
+   </Border>
    <MediaElement Name="Video" Height="294" LoadedBehavior="Manual" UnloadedBehavior="Close" Visibility="Collapsed"/>
    <StackPanel Name="Consent">
     <TextBlock TextWrapping="Wrap" Text="Sign in on NVIDIA’s website. The device may appear as OpenNOW. Velocity uses the open-source session service with a modified native streamer. Your Free queue and ads still apply. Link Epic and add Fortnite to your NVIDIA library first."/>

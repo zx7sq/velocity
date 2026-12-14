@@ -54,6 +54,7 @@ public partial class PlayWindow : FluentWindow
         State.Text = "Starting the session service…";
         try
         {
+            if (!logout) StartLoading();
             await using var core = new CloudSession(priority: !logout && Priority.IsChecked == true,
                 frameGeneration: !logout && FrameGen.IsChecked == true, sharpen: !logout && Sharpen.IsChecked == true);
             await core.Initialize(ct);
@@ -91,6 +92,8 @@ public partial class PlayWindow : FluentWindow
                     if (session["status"]?.ToString() == "7" || session["phase"]?.ToString() == "failed")
                         throw new IOException("NVIDIA ended the allocation. Check your account and try again.");
                     var current = session;
+                    if (int.TryParse(session["queuePosition"]?.ToString(), out int position))
+                        progress.Observe(position, loadingClock.Elapsed.TotalSeconds);
                     var ads = session["adState"];
                     bool required = ads?["sessionAdsRequired"]?.GetValue<bool>() == true || ads?["isAdsRequired"]?.GetValue<bool>() == true;
                     if (required && (ads?["sessionAds"] ?? ads?["ads"]) is JsonArray list)
@@ -115,11 +118,17 @@ public partial class PlayWindow : FluentWindow
                     if (!required) awaitingConfirmation = null;
                     if (required && DateTime.UtcNow - (awaitingConfirmation ??= DateTime.UtcNow) > TimeSpan.FromSeconds(90))
                         throw new IOException("NVIDIA did not confirm ad playback. Try the NVIDIA client for this session.");
-                    State.Text = required ? "Waiting for NVIDIA to confirm ad playback…" :
-                        $"Preparing Fortnite    •    Queue position  {session["queuePosition"]?.ToString() ?? "pending"}";
+                    State.Text = required ? "Waiting for NVIDIA to confirm ad playback…" : "Waiting for a cloud PC";
+                    RefreshLoading(null, EventArgs.Empty);
                     await Task.Delay(polling.DelayMs(session, required),ct);
                     session = (await core.Call("session.poll",owner,ct))["session"] ?? throw new IOException("The queue session ended.");
                 }
+                loadingTick.Stop();
+                QueueFill.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, null);
+                QueueFill.ScaleX = 1;
+                QueueLabel.Text = "GEFORCE NOW FREE";
+                QueueEta.Text = "Your PC is ready";
+                QueueDetail.Text = "Starting the stream…";
                 State.Text = $"Starting Velocity Streamer…   ·   Seat response {seatMs / 1000.0:0.0}s   ·   Ready {launch.Elapsed.TotalSeconds:0.0}s";
                 gameWindow = new StreamWindow(source);
                 gameWindow.Show();
@@ -131,6 +140,7 @@ public partial class PlayWindow : FluentWindow
                 ScreenMode.Visibility = Visibility.Visible;
                 started = true;
                 await core.Call("streamer.start",new {session, surface=gameWindow.Surface()},ct);
+                StopLoading();
                 await report.SaveAsync();
                 Cancel.Content = "End session";
                 long lastAction = 0;
@@ -207,6 +217,7 @@ public partial class PlayWindow : FluentWindow
         catch (Exception ex) { State.Text = ex.Message; }
         finally
         {
+            StopLoading();
             running = null;
             Login.Visibility = Visibility.Collapsed;
             loginUrl = null;
@@ -235,6 +246,7 @@ public partial class PlayWindow : FluentWindow
             clientTimestamp=DateTimeOffset.UtcNow.ToUnixTimeSeconds()},CancellationToken.None);
         State.Text = "GeForce NOW Free    •    Pre-session ad";
         Video.MediaOpened += Ready; Video.MediaEnded += Done; Video.MediaFailed += Failed;
+        DisplayLoading(false);
         Video.Visibility = Visibility.Visible;
         try
         {
@@ -251,6 +263,7 @@ public partial class PlayWindow : FluentWindow
             Video.MediaOpened -= Ready; Video.MediaEnded -= Done; Video.MediaFailed -= Failed;
             Video.Close();
             Video.Visibility = Visibility.Collapsed;
+            if (!ct.IsCancellationRequested) DisplayLoading(true);
         }
     }
 }
