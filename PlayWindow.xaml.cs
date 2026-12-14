@@ -74,20 +74,23 @@ public partial class PlayWindow : FluentWindow
             }, Remember.IsChecked == true,ct);
             Login.Visibility = Visibility.Collapsed;
             loginUrl = null;
-            State.Text = "Checking the Fortnite Epic Games library entry and requesting a seat…";
+            var launch = Stopwatch.StartNew();
             var session = await core.Allocate(ct, message => State.Text = message);
+            var seatMs = launch.ElapsedMilliseconds;
             LastFps = Summary = Zone = null;
             var owner = new { sessionId=session["sessionId"]!.ToString(), streamingBaseUrl=session["streamingBaseUrl"]?.ToString() };
             bool started = false;
             try
             {
                 var shown = new HashSet<string>();
+                var polling = new QueueCadence();
                 DateTime? awaitingConfirmation = null;
                 while (true)
                 {
                     ct.ThrowIfCancellationRequested();
                     if (session["status"]?.ToString() == "7" || session["phase"]?.ToString() == "failed")
                         throw new IOException("NVIDIA ended the allocation. Check your account and try again.");
+                    var current = session;
                     var ads = session["adState"];
                     bool required = ads?["sessionAdsRequired"]?.GetValue<bool>() == true || ads?["isAdsRequired"]?.GetValue<bool>() == true;
                     if (required && (ads?["sessionAds"] ?? ads?["ads"]) is JsonArray list)
@@ -96,9 +99,17 @@ public partial class PlayWindow : FluentWindow
                         {
                             string id = ad["adId"]?.ToString() ?? throw new IOException("Missing ad identifier.");
                             if (!shown.Add(id)) continue;
-                            await ShowAd(core,owner.sessionId,ad,id,ct);
+                            var confirmed = await ShowAd(core,owner.sessionId,ad,id,ct);
                             awaitingConfirmation = DateTime.UtcNow;
+                            if (confirmed?["sessionId"]?.ToString() == owner.sessionId)
+                            {
+                                session = confirmed;
+                                break;
+                            }
                         }
+                        // The final ad acknowledgement may already contain a
+                        // ready seat. Re-evaluate the latest authoritative state.
+                        if (!ReferenceEquals(current,session)) continue;
                     }
                     if (session["status"]?.ToString() is "2" or "3" && !required) break;
                     if (!required) awaitingConfirmation = null;
@@ -106,10 +117,10 @@ public partial class PlayWindow : FluentWindow
                         throw new IOException("NVIDIA did not confirm ad playback. Try the NVIDIA client for this session.");
                     State.Text = required ? "Waiting for NVIDIA to confirm ad playback…" :
                         $"Preparing Fortnite    •    Queue position  {session["queuePosition"]?.ToString() ?? "pending"}";
-                    await Task.Delay(2500,ct);
+                    await Task.Delay(polling.DelayMs(session, required),ct);
                     session = (await core.Call("session.poll",owner,ct))["session"] ?? throw new IOException("The queue session ended.");
                 }
-                State.Text = "Starting Velocity Streamer…";
+                State.Text = $"Starting Velocity Streamer…   ·   Seat response {seatMs / 1000.0:0.0}s   ·   Ready {launch.Elapsed.TotalSeconds:0.0}s";
                 gameWindow = new StreamWindow(source);
                 gameWindow.Show();
                 gameWindow.UpdateLayout();
@@ -204,7 +215,7 @@ public partial class PlayWindow : FluentWindow
         }
     }
 
-    async Task ShowAd(CloudSession core,string sessionId,JsonObject ad,string adId,CancellationToken ct)
+    async Task<JsonNode?> ShowAd(CloudSession core,string sessionId,JsonObject ad,string adId,CancellationToken ct)
     {
         var file = (ad["adMediaFiles"] as JsonArray)?.OfType<JsonObject>()
             .Select(item => item["mediaFileUrl"]?.ToString()).FirstOrDefault(x=>!string.IsNullOrEmpty(x));
@@ -219,7 +230,7 @@ public partial class PlayWindow : FluentWindow
             var err = new IOException("Unable to play the required NVIDIA ad. Check Windows media support.");
             if (!opened.TrySetException(err)) ended.TrySetException(err);
         }
-        Task Report(string action) => core.Call("session.ad.report",new {sessionId,adId,action,
+        Task<JsonNode> Report(string action) => core.Call("session.ad.report",new {sessionId,adId,action,
             watchedTimeInMs=(long)Video.Position.TotalMilliseconds,pausedTimeInMs=0,
             clientTimestamp=DateTimeOffset.UtcNow.ToUnixTimeSeconds()},CancellationToken.None);
         State.Text = "GeForce NOW Free    •    Pre-session ad";
@@ -233,7 +244,7 @@ public partial class PlayWindow : FluentWindow
             await Report("start");
             try { await ended.Task.WaitAsync(TimeSpan.FromMinutes(3),ct); }
             catch { await Report("cancel"); throw; }
-            await Report("finish");
+            return (await Report("finish"))["session"];
         }
         finally
         {

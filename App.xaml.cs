@@ -86,13 +86,23 @@ public partial class App : Application
             var probe = Task.Run(Streamer.ProbeAsync).GetAwaiter().GetResult();
             var cloud = Task.Run(async () => {
                 await TestRecovery();
+                var cadence = new QueueCadence();
+                var queue = new System.Text.Json.Nodes.JsonObject { ["queuePosition"] = 20 };
+                if (cadence.DelayMs(queue,false) != 2500) throw new InvalidDataException("Long queue polling");
+                queue["queuePosition"] = 1;
+                if (cadence.DelayMs(queue,true) != 2500 || cadence.DelayMs(queue,false) != 500)
+                    throw new InvalidDataException("Queue transition");
+                for (int i=0; i<12; i++) cadence.DelayMs(queue,false);
+                if (cadence.DelayMs(queue,false) != 2500) throw new InvalidDataException("Missing backoff");
+                queue["retryAfterMs"] = 5000;
+                if (cadence.DelayMs(queue,false) != 5000) throw new InvalidDataException("Server retry hint");
                 await using var service = new CloudSession(Path.Combine(folder,"Cloud"));
                 await service.Initialize(default);
                 await service.Configure(0,default);
                 var settings = (await service.Call("settings.get",null,default))["settings"]!;
                 if (settings["fps"]?.ToString() != "60" || settings["maxBitrateMbps"]?.ToString() != "25"
                     || settings["codec"]?.ToString() != "h264") throw new InvalidDataException("Stream profile mismatch");
-                return "Session recovery checks passed. Session service and engine connected.";
+                return "Queue timing, session recovery and service checks passed.";
             }).GetAwaiter().GetResult();
             File.WriteAllText(Path.Combine(folder, "result.txt"), "Passed\n" + probe + "\n" + cloud);
             window.Close();
@@ -128,12 +138,31 @@ public partial class App : Application
                 {
                     checks++;
                     return Task.FromResult(System.Text.Json.Nodes.JsonNode.Parse(list) as System.Text.Json.Nodes.JsonArray);
-                }, _ => { });
+                }, _ => { }, false, _ => throw new InvalidDataException("Unexpected claim"));
                 completed = true;
             }
             catch (IOException) when (!succeeds) { }
             if (completed != succeeds || calls != expectedCalls || checks != expectedChecks)
                 throw new InvalidDataException($"Unexpected recovery for {code} with {list}");
+        }
+        foreach (var (interrupted, conflict) in new[] { (false,false), (true,false), (false,true) })
+        {
+            int creates = 0, lookups = 0, claims = 0;
+            var result = await CloudSession.RecoverOnce(() => {
+                creates++;
+                if (conflict) throw new CloudSession.CloudError("session_conflict", "Active session");
+                return Task.FromResult<System.Text.Json.Nodes.JsonNode>(new System.Text.Json.Nodes.JsonObject());
+            }, () => {
+                lookups++;
+                return Task.FromResult<System.Text.Json.Nodes.JsonArray?>(new System.Text.Json.Nodes.JsonArray(
+                    new System.Text.Json.Nodes.JsonObject { ["sessionId"]="fixture", ["appId"]=CloudSession.Fortnite }));
+            }, _ => { }, interrupted, id => {
+                if (id != "fixture") throw new InvalidDataException("Wrong seat");
+                claims++;
+                return Task.FromResult<System.Text.Json.Nodes.JsonNode>(new System.Text.Json.Nodes.JsonObject());
+            });
+            if (creates != (interrupted ? 0 : 1) || lookups != (conflict || interrupted ? 1 : 0) || claims != lookups)
+                throw new InvalidDataException("Unexpected session request counts");
         }
     }
 }

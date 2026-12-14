@@ -14,6 +14,7 @@ internal sealed class CloudSession : IAsyncDisposable
         public string Code { get; } = code;
     }
     readonly Process service;
+    readonly string cloudDirectory;
     int serial;
     readonly DirectoryInfo? qosDirectory;
     string? qosStatus;
@@ -28,10 +29,10 @@ internal sealed class CloudSession : IAsyncDisposable
                 var input = File.ReadAllText(Path.Combine(qosDirectory.FullName,"input"));
                 var video = File.ReadAllText(Path.Combine(qosDirectory.FullName,"video"));
                 if (input.Length > 0 && video.Length > 0)
-                    return qosStatus = $"Windows priority    •    Input {input}    •    Video feedback {video}";
+                    return qosStatus = $"Windows priority    â€¢    Input {input}    â€¢    Video feedback {video}";
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-            return "Windows priority requested • waiting for flow status";
+            return "Windows priority requested â€¢ waiting for flow status";
         }
     }
 
@@ -43,8 +44,9 @@ internal sealed class CloudSession : IAsyncDisposable
             UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true
         };
         info.ArgumentList.Add("--data-dir");
-        info.ArgumentList.Add(directory ?? Path.Combine(Environment.GetFolderPath(
-            Environment.SpecialFolder.LocalApplicationData), "Velocity", "Cloud"));
+        cloudDirectory = directory ?? Path.Combine(Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData), "Velocity", "Cloud");
+        info.ArgumentList.Add(cloudDirectory);
         info.Environment.Remove("VELOCITY_QOS_DIR");
         info.Environment["VELOCITY_FRAME_GEN"] = frameGeneration ? "1" : "0";
         info.Environment["VELOCITY_SHARPEN"] = sharpen ? "1" : "0";
@@ -147,7 +149,7 @@ internal sealed class CloudSession : IAsyncDisposable
             if (url.Scheme != "https" || !(url.Host == "nvidia.com" || url.Host.EndsWith(".nvidia.com")
                 || url.Host == "geforcenow.com" || url.Host.EndsWith(".geforcenow.com")))
                 throw new IOException("Unexpected device login site. Sign-in cancelled.");
-            display($"Approve OpenNOW on NVIDIA’s site. Device code  {login["userCode"]}", url);
+            display($"Approve OpenNOW on NVIDIAâ€™s site. Device code  {login["userCode"]}", url);
             int wait = (login["intervalSeconds"]?.GetValue<int>() ?? 5) * 1000;
             while (true)
             {
@@ -174,76 +176,89 @@ internal sealed class CloudSession : IAsyncDisposable
         await Call("settings.set", new {key="fps",value=60},ct);
         await Call("settings.set", new {key="maxBitrateMbps",value=profile switch {1=>40,2=>15,_=>25}},ct);
         await Call("settings.set", new {key="codec",value="h264"},ct);
-        await Call("streamer.detect", null, ct);
+        // session.create already validates the codec with a fresh capability probe.
     }
 
-    public async Task<JsonNode> Allocate(CancellationToken ct, Action<string> status)
+    public Task<JsonNode> Allocate(CancellationToken ct, Action<string> status)
     {
-        var existing = await FindFortniteSession(ct, status);
-        if (existing != null)
+        // A local interruption should resume before attempting a fresh launch.
+        // On a clean start the service also checks admission and NVIDIA reports
+        // conflicts (including sessions started on another device).
+        bool interrupted = File.Exists(Path.Combine(cloudDirectory, "unresolved-allocation.json"))
+            || File.Exists(Path.Combine(cloudDirectory, "pending-session-cleanup.json"));
+        return RecoverOnce(() => RequestSeat(ct), async () =>
         {
-            status("Reconnecting to your Fortnite session…");
-            var claimed = await Call("session.claim", new { sessionId = existing["sessionId"]!.ToString() }, ct);
-            return claimed["session"] ?? throw new IOException("NVIDIA did not return the existing session.");
-        }
-        return await RecoverOnce(() => RequestSeat(ct), async () =>
-        {
-            status("Checking NVIDIA for a previous game session…");
             var response = await Call("session.remote.list", null, ct);
             return response["sessions"] as JsonArray;
-        }, status);
-    }
-
-    async Task<JsonNode?> FindFortniteSession(CancellationToken ct, Action<string> status)
-    {
-        status("Checking NVIDIA for an active session…");
-        JsonArray? sessions;
-        try { sessions = (await Call("session.remote.list", null, ct))["sessions"] as JsonArray; }
-        catch (Exception ex) when (ex is IOException or TimeoutException)
+        }, status, interrupted, async sessionId =>
         {
-            status("Could not check for an active session. Requesting a new seat…");
-            return null;
-        }
-        if (sessions == null || sessions.Count == 0) return null;
-        // The core stores the appId sent to session.create (Fortnite), not the catalog game ID.
-        return sessions.OfType<JsonObject>().FirstOrDefault(session => session["appId"]?.ToString() == Fortnite)
-            ?? throw new IOException("An active session for another game is running. Finish it in GeForce NOW, then select Connect and play.");
+            var claimed = await Call("session.claim", new { sessionId }, ct);
+            return claimed["session"] ?? throw new IOException("NVIDIA did not return the existing session.");
+        });
     }
 
     internal static async Task<JsonNode> RecoverOnce(Func<Task<JsonNode>> request,
-        Func<Task<JsonArray?>> discover, Action<string> status)
+        Func<Task<JsonArray?>> discover, Action<string> status, bool interrupted,
+        Func<string, Task<JsonNode>> claim)
     {
-        // Only retry a local refusal before allocation. A timed-out create may already own a seat.
-        try { return await request(); }
-        catch (CloudError ex) when (ex.Code is "session_allocation_recovery_required" or "session_cleanup_pending")
+        async Task<JsonNode?> Resume()
         {
+            status("Checking NVIDIA for a previous game session…");
             var sessions = await discover();
             if (sessions == null)
                 throw new IOException("Couldn’t verify the previous session. Try Connect and play again.");
-            if (sessions.Count > 0)
-                throw new IOException("NVIDIA still lists a previous session. Finish it in GeForce NOW or wait for it to expire, then select Connect and play.");
-
-            // The service alone verifies ownership and clears records after complete discovery.
-            status("No active session found. Requesting a Fortnite seat…");
-            try { return await request(); }
-            catch (CloudError retry) when (retry.Code is "session_allocation_recovery_required" or "session_cleanup_pending")
-            {
-                throw new IOException("The previous session is still unconfirmed. Check that you’re signed in with the original NVIDIA account and try again later.", retry);
-            }
+            if (sessions.Count == 0) return null;
+            var existing = sessions.OfType<JsonObject>().FirstOrDefault(s => s["appId"]?.ToString() == Fortnite);
+            if (existing == null)
+                throw new IOException("Finish the other game in GeForce NOW before starting Fortnite.");
+            var id = existing["sessionId"]?.ToString();
+            if (string.IsNullOrWhiteSpace(id))
+                throw new IOException("NVIDIA could not identify the previous session.");
+            status("Reconnecting to your Fortnite session…");
+            return await claim(id);
         }
+
+        if (interrupted && await Resume() is { } resumed) return resumed;
+        status("Checking the Fortnite library entry and requesting a seat…");
+        try { return await request(); }
+        catch (CloudError ex) when (ex.Code == "session_conflict")
+        {
+            // Never repeat a create after a server conflict or ambiguous result.
+            var existing = await Resume();
+            if (existing != null) return existing;
+            throw;
+        }
+        catch (CloudError ex) when (ex.Code is "session_allocation_recovery_required" or "session_cleanup_pending")
+        {
+            if (!interrupted)
+            {
+                if (await Resume() is { } session) return session;
+                status("No active session found. Requesting a Fortnite seat…");
+                try { return await request(); }
+                catch (CloudError retry) when (retry.Code is "session_allocation_recovery_required" or "session_cleanup_pending")
+                {
+                    throw Unconfirmed(retry);
+                }
+            }
+            throw Unconfirmed(ex);
+        }
+
+        static IOException Unconfirmed(Exception cause) => new(
+            "The previous session is still unconfirmed. Check the original NVIDIA account and try again later.", cause);
     }
 
     async Task<JsonNode> RequestSeat(CancellationToken ct)
     {
-        var game = (await Call("catalog.game.get", new {variantId=Fortnite},ct))["game"]!;
+        var catalog = await Call("catalog.game.get", new {variantId=Fortnite},ct);
+        var game = catalog["game"] ?? throw new IOException("NVIDIA did not return the Fortnite library entry.");
         var appId = game["id"]!.ToString();
         if (!game["title"]!.ToString().StartsWith("Fortnite", StringComparison.OrdinalIgnoreCase))
             throw new IOException("NVIDIA returned a different title. No session started.");
-        var check = await Call("catalog.launch.inspect",new {appId,variantId=Fortnite},ct);
-        if (check["decision"]?["status"]?.ToString() != "ready")
-            throw new IOException(check["decision"]?["message"]?.ToString() ?? "Check your Epic Games link and Fortnite library entry in GeForce NOW.");
+        // The native create path repeats launch inspection for this exact
+        // account and variant, checks the library revision and validates H.264.
+        var scope = catalog["scope"] ?? throw new IOException("NVIDIA did not confirm the signed-in account.");
         var result = await Call("session.create",new {appId=Fortnite, catalogAppId=appId, variantId=Fortnite,
-            scope=check["scope"], title="Fortnite", store="EPIC", appLaunchMode="default", maxEntitledFps=60},ct);
+            scope, title="Fortnite", store="EPIC", appLaunchMode="default", maxEntitledFps=60},ct);
         return result["session"] ?? throw new IOException("NVIDIA did not assign a seat.");
     }
 }

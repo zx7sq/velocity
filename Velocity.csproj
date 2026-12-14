@@ -12,7 +12,7 @@
     <PublishRepositoryUrl>false</PublishRepositoryUrl>
     <EnableSourceLink>false</EnableSourceLink>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <Version>0.1.0-alpha.2</Version>
+    <Version>0.1.0-alpha.3</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);Engine/**;publish/**;target/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>

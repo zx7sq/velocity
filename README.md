@@ -2,7 +2,7 @@
 
 # Velocity
 
-**Very early prototype · Windows x64 · v0.1.0-alpha.2**
+**Very early prototype · Windows x64 · v0.1.0-alpha.3**
 
 Velocity is a free, unofficial Windows client for GeForce NOW. Its goal is **crisper gameplay and higher displayed FPS on lower-end PCs**, even on the free plan.
 
@@ -36,6 +36,8 @@ These are practical starting points for 720p. The lowest working hardware has no
 On a lower-end PC, try 720p with sharpening on and frame generation off first. Then enable frame generation and compare motion and input feel in the same scene. A display above 60 Hz can show more than 60 distinct frames per second.
 
 ## What to test
+
+Alpha 3 shortens the path to requesting a seat. Clean launches use the checks already performed by the session service. Interrupted launches and server conflicts still trigger session discovery. Velocity checks more frequently for a short time near the front of the queue and uses the latest confirmed ad response. NVIDIA controls queue order and server availability.
 
 Alpha 2 lets queued input wake the Windows network worker during an idle receive. It also cuts repeated mouse and window checks and skips frame predictions too close to a real frame. Compare the same scene and settings between versions. The local input benchmark measures only the wait inside the client. Network delay, cloud rendering and display time still affect how the game feels.
 
