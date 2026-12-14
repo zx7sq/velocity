@@ -142,6 +142,10 @@ impl PresentationClock {
                 // stream cadence down for the next 120 frames.
                 self.arrival_history.clear();
                 self.next_deadline = None;
+                self.generated_deadline = None;
+                self.last_presented = None;
+                self.queue_history.clear();
+                self.queue_integral = 0.0;
             }
         }
     }
@@ -152,6 +156,9 @@ impl PresentationClock {
 
     fn mark_presented(&mut self, now: Instant, queued_frames: usize) {
         self.generated_deadline = None;
+        let continuous = self.last_presented.is_some_and(|previous| {
+            now.saturating_duration_since(previous) <= self.nominal_interval.saturating_mul(2)
+        });
         if let Some(previous) = self.last_presented.replace(now) {
             push_bounded(
                 &mut self.render_history,
@@ -183,9 +190,11 @@ impl PresentationClock {
         // only scheduled when no decoded frame is waiting, so a backlog always
         // drains real frames first.
         if let Some(next_deadline) = self.next_deadline {
-            if self.frame_generation && queued_frames == 0 {
+            if self.frame_generation && continuous && queued_frames == 0 {
                 let half = next_deadline.saturating_duration_since(now) / 2;
-                if half >= Duration::from_millis(2) {
+                // A late real frame must not be followed by an almost immediate
+                // prediction. Keep at least a quarter of the frame period.
+                if half >= (self.nominal_interval / 4).max(Duration::from_millis(2)) {
                     self.generated_deadline = Some(now + half);
                 }
             }
@@ -1134,6 +1143,26 @@ mod tests {
                 .time_until_generated(start + Duration::from_millis(13))
                 .is_none()
         );
+    }
+
+    #[test]
+    fn velocity_skip_predictions_after_gap_or_late_frame() {
+        let mut clock = PresentationClock::new(166_667);
+        clock.frame_generation = true;
+        let t = Instant::now();
+        clock.observe_decoded_frame(t);
+        clock.mark_presented(t, 0);
+        assert!(clock.generated_deadline.is_none());
+        clock.mark_presented(t + Duration::from_millis(28), 0);
+        assert!(clock.generated_deadline.is_none());
+        clock.mark_presented(t + Duration::from_millis(34), 0);
+        assert!(clock.generated_deadline.is_some());
+        let resumed = t + Duration::from_millis(150);
+        clock.observe_decoded_frame(resumed);
+        clock.mark_presented(resumed, 0);
+        assert!(clock.generated_deadline.is_none());
+        clock.mark_presented(resumed + Duration::from_millis(17), 0);
+        assert!(clock.generated_deadline.is_some());
     }
 
     #[test]

@@ -105,13 +105,16 @@ impl WindowsRawInputController {
     }
 
     pub(crate) fn set_capture(&self, enabled: bool, relative_motion: bool) {
-        let motion_changed = self
-            .state
-            .relative_motion
-            .swap(relative_motion, Ordering::AcqRel)
-            != relative_motion;
-        let enabled_changed = self.state.enabled.swap(enabled, Ordering::AcqRel) != enabled;
-        if enabled && (enabled_changed || motion_changed) {
+        // Only the SDL owner changes capture. Avoid taking write ownership of
+        // the raw thread's cache line thousands of times per second.
+        let motion_changed = self.state.relative_motion.load(Ordering::Acquire) != relative_motion;
+        let enabled_changed = self.state.enabled.load(Ordering::Acquire) != enabled;
+        if !motion_changed && !enabled_changed {
+            return;
+        }
+        self.state.relative_motion.store(relative_motion, Ordering::Release);
+        self.state.enabled.store(enabled, Ordering::Release);
+        if enabled {
             // SDL also uses Raw Input for relative mode. Register our dedicated
             // message window after SDL toggles the mode so motion is delivered
             // directly to this thread rather than SDL's event pump.

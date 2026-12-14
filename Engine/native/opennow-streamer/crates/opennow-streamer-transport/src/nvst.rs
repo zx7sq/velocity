@@ -7615,6 +7615,9 @@ fn run_nvst_webrtc_bundle(
     let bundle_peer = config.bundle_peer();
     #[cfg(windows)]
     let _priority = crate::velocity_qos::request(&socket, bundle_peer, "input");
+    #[cfg(windows)]
+    let mut input_signal = commands::input_signal().ok();
+    let mut read_timeout = None;
     let local_port = socket.local_addr().map_or(0, |addr| addr.port());
     let ping_payload = config
         .bundle_natt_remote_username
@@ -7805,9 +7808,9 @@ fn run_nvst_webrtc_bundle(
                         && input_state.is_ready()
                         && let Some(channels) = input_channels
                     {
-                        let input_types = native_input_types(&bytes);
-                        let should_log = verbose_diagnostics_enabled()
-                            && match input_types.as_ref() {
+                        let input_types = verbose_diagnostics_enabled().then(|| native_input_types(&bytes));
+                        let should_log = input_types.as_ref().is_some_and(|result| {
+                            match result {
                                 Ok(types) => {
                                     let only_motion = !types.is_empty()
                                         && types.iter().all(|input_type| {
@@ -7823,9 +7826,10 @@ fn run_nvst_webrtc_bundle(
                                     changed || !only_motion || mouse_motion_packets % 120 == 1
                                 }
                                 Err(_) => true,
-                            };
-                        if should_log {
-                            match input_types.as_ref() {
+                            }
+                        });
+                        if let Some(result) = input_types.filter(|_| should_log) {
+                            match result.as_ref() {
                                 Ok(types) => {
                                     let names = types
                                         .iter()
@@ -8762,8 +8766,24 @@ fn run_nvst_webrtc_bundle(
         let wait = timeout
             .saturating_duration_since(Instant::now())
             .min(CONTROL_RECEIVE_POLL_INTERVAL);
-        if wait.is_zero() {
-            if let Err(error) = rtc.handle_input(Input::Timeout(Instant::now())) {
+        #[cfg(windows)]
+        let packet_ready = if wait.is_zero() {
+            false
+        } else if let Some(signal) = input_signal.as_ref() {
+            commands.wait_for_packet(&socket, signal, wait).unwrap_or_else(|_| {
+                input_signal = None;
+                true // Fall back to timed receive if polling is unavailable.
+            })
+        } else {
+            true
+        };
+        #[cfg(not(windows))]
+        let packet_ready = !wait.is_zero();
+
+        if !packet_ready {
+            // An input wake is not an RTC timeout. Still service recovery below.
+            let now = Instant::now();
+            if now >= timeout && let Err(error) = rtc.handle_input(Input::Timeout(now)) {
                 eprintln!("NVST WebRTC timer failed: {error}");
                 forward_optional(
                     &event_sender,
@@ -8772,7 +8792,7 @@ fn run_nvst_webrtc_bundle(
                 break 'bundle;
             }
         } else {
-            if let Err(error) = socket.set_read_timeout(Some(wait)) {
+            if read_timeout != Some(wait) && let Err(error) = socket.set_read_timeout(Some(wait)) {
                 eprintln!("NVST UDP timeout configuration failed: {error}");
                 forward_optional(
                     &event_sender,
@@ -8780,6 +8800,7 @@ fn run_nvst_webrtc_bundle(
                 );
                 break 'bundle;
             }
+            read_timeout = Some(wait);
             match socket.recv_from(&mut datagram) {
                 Ok((length, source)) => {
                     inbound_datagrams += 1;

@@ -123,6 +123,7 @@ public partial class PlayWindow : FluentWindow
                 await report.SaveAsync();
                 Cancel.Content = "End session";
                 long lastAction = 0;
+                long nextStatsUpdate = 0;
                 double fpsTotal = 0, bitrateTotal = 0;
                 int fpsCount = 0, bitrateCount = 0;
                 Zone = session["zone"]?.ToString();
@@ -151,6 +152,11 @@ public partial class PlayWindow : FluentWindow
                             await core.Call("streamer.surface.update",new {surface=gameWindow.Surface()},ct);
                         }
                     }
+                    // Continue handling shortcuts on each poll. The renderer
+                    // reports rates once a second, so limit dashboard redraws.
+                    long now = Environment.TickCount64;
+                    if (now < nextStatsUpdate) continue;
+                    nextStatsUpdate = now + 450;
                     if (stats["framesPerSecond"]?.GetValue<double>() is double fps && fps > 0)
                     {
                         fpsTotal += fps;

@@ -554,6 +554,17 @@ pub(crate) fn server_cursor_messages(bytes: &[u8]) -> Vec<NvstServerCursorMessag
     updates
 }
 
+pub(crate) fn motion_only(packet: &[u8]) -> bool {
+    // The native mouse path sends a single unwrapped event. Avoid allocating
+    // event and type vectors just to classify it for queue admission.
+    if !matches!(packet.first(), Some(0x22 | 0x23)) {
+        return read_u32_le(packet, 0).is_some_and(native_input_type_is_motion);
+    }
+    native_input_types(packet).is_ok_and(|types| {
+        !types.is_empty() && types.into_iter().all(native_input_type_is_motion)
+    })
+}
+
 pub(crate) fn native_input_types(packet: &[u8]) -> Result<Vec<u32>, NvstInputCodecError> {
     native_events(packet, 0).map(|events| {
         events

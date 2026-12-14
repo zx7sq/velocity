@@ -2,7 +2,7 @@
 
 # Velocity
 
-**Very early prototype · Windows x64 · v0.1.0-alpha.1**
+**Very early prototype · Windows x64 · v0.1.0-alpha.2**
 
 Velocity is a free, unofficial Windows client for GeForce NOW. Its goal is **crisper gameplay and higher displayed FPS on lower-end PCs**, even on the free plan.
 
@@ -28,7 +28,7 @@ These are practical starting points for 720p. The lowest working hardware has no
 
 ## Try it
 
-1. Download **Velocity-Windows-x64.zip** from [the prototype release](https://github.com/zx7sq/velocity/releases/tag/v0.1.0-alpha.1). Extract the entire ZIP. The prototype is unsigned.
+1. Download the Windows x64 ZIP from [the latest prototype releases](https://github.com/zx7sq/velocity/releases). Extract the entire ZIP. The prototype is unsigned.
 2. Open **Velocity.exe**, choose **Fortnite**, then select **Play with Velocity** and **Connect and play**.
 3. Approve the matching device code on NVIDIA’s website. The device may appear as OpenNOW. Leave the launcher open during the queue and ads.
 4. Press **F11** to switch fullscreen, **F8** to release or capture the pointer, and **Ctrl+Shift+Q** to end the stream.
@@ -36,6 +36,8 @@ These are practical starting points for 720p. The lowest working hardware has no
 On a lower-end PC, try 720p with sharpening on and frame generation off first. Then enable frame generation and compare motion and input feel in the same scene. A display above 60 Hz can show more than 60 distinct frames per second.
 
 ## What to test
+
+Alpha 2 lets queued input wake the Windows network worker during an idle receive. It also cuts repeated mouse and window checks and skips frame predictions too close to a real frame. Compare the same scene and settings between versions. The local input benchmark measures only the wait inside the client. Network delay, cloud rendering and display time still affect how the game feels.
 
 - **Input and video** — Try fullscreen, mouse confinement and optional Windows priority for outgoing traffic. Priority depends on network support.
 - **Sharper video** — Toggle sharpening independently. Compare the same location in game with the same stream settings.

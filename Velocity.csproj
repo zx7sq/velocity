@@ -12,8 +12,8 @@
     <PublishRepositoryUrl>false</PublishRepositoryUrl>
     <EnableSourceLink>false</EnableSourceLink>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <Version>0.1.0-alpha.1</Version>
-    <DefaultItemExcludes>$(DefaultItemExcludes);Engine/**;publish/**</DefaultItemExcludes>
+    <Version>0.1.0-alpha.2</Version>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Engine/**;publish/**;target/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets/velocity.ico" />

@@ -2677,6 +2677,7 @@ impl PresentationRateWindow {
 
 #[cfg(target_os = "windows")]
 struct WindowsExternalSdlSurface {
+    last_viewport_check: Option<Instant>,
     viewport: crate::windows_viewport::Viewport,
     sdl: sdl2::Sdl,
     window: sdl2::video::Window,
@@ -2747,6 +2748,7 @@ impl WindowsExternalSdlSurface {
         input_capture.enable_gamepads(&sdl);
         input_capture.set_input_paused(true, &sdl, &mut window);
         Ok(Self {
+            last_viewport_check: None,
             viewport: Default::default(),
             sdl,
             window,
@@ -2776,7 +2778,7 @@ impl WindowsExternalSdlSurface {
             return Ok(());
         };
         let parent_handle = surface.window_handle.as_deref().ok_or_else(|| {
-            "visible Windows stream surface is missing the Qt window handle".to_owned()
+            "The stream window is not ready. Reopen the game window.".to_owned()
         })?;
         let foreground_owner = parse_windows_handle(parent_handle)?.get();
         // Update SDL's cached client size before the Win32 reparent and resize.
@@ -2813,6 +2815,7 @@ impl WindowsExternalSdlSurface {
     }
 
     fn sync_viewport(&mut self) {
+        self.last_viewport_check = Some(Instant::now());
         if self.viewport.unlocked && self.input_capture.relative_mouse_enabled() {
             self.input_capture.disable_relative_mouse(&self.sdl, &mut self.window);
             self.sdl.mouse().show_cursor(true);
@@ -2823,7 +2826,9 @@ impl WindowsExternalSdlSurface {
 
     fn pump(&mut self) {
         let stream_window_id = self.window.id();
-        for event in self.event_pump.poll_iter().collect::<Vec<_>>() {
+        let mut window_changed = false;
+        while let Some(event) = self.event_pump.poll_event() {
+            window_changed |= matches!(event, sdl2::event::Event::Window { .. });
             if matches!(event, sdl2::event::Event::Quit { .. }) {
                 if let Err(error) = self.release() {
                     eprintln!("{error}");
@@ -2846,7 +2851,13 @@ impl WindowsExternalSdlSurface {
                 }
             }
         }
-        self.sync_viewport();
+        // Raw input has its own thread. Keep SDL events immediate, but avoid
+        // querying window geometry and monitor bounds on every idle poll.
+        if window_changed || self.last_viewport_check.is_none_or(|last| {
+            last.elapsed() >= std::time::Duration::from_millis(8)
+        }) {
+            self.sync_viewport();
+        }
         self.sync_raw_input();
     }
 
